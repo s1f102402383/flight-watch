@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>7人旅 飛行機代ウォッチ</title>
+<meta name="claude:search" content="海外旅行の飛行機代を毎日記録し、行き先ごとの最安値と値動きを見るトラッカー。世界地図のピンに値段が出て、行き先を選ぶと総費用の目安、値段の推移グラフ、空港と入国の情報、観光スポットの地図が見られる。航空券の価格ウォッチ、旅行予算ダッシュボードのようなページ。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f7f8f6,#0d1517);--card:light-dark(#fff,#152124);--ink:light-dark(#10201f,#e9f0ee);--mute:light-dark(#5d6d6b,#9db0ad);--line:light-dark(#dfe5e3,#26373a);--sea:#0b2f3a;--sea2:#0f3d4a;--land:#2a6b72;--sun:#ffd23f;--coral:#ff5a3c;--teal:#14a38b;--down:light-dark(#0f8a6e,#3fd6ae);--up:light-dark(#d23b1f,#ff7a5c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+.n{font-family:Outfit,"Zen Kaku Gothic New",sans-serif;font-variant-numeric:tabular-nums}
+a{color:inherit}button,select,input{font:inherit;color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+pre,.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--sea);color:#eaf6f3}
+.top .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between;padding-top:28px;padding-bottom:18px}
+.top h1{margin:0;font-size:clamp(30px,5vw,46px);line-height:1.05;font-weight:700;letter-spacing:.01em}
+.top p{margin:6px 0 0;color:#a9cbc6;font-size:15px}
+.stamp{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:1px solid #2f6470;border-radius:999px;padding:6px 12px;font-size:13px;color:#cfe7e2;background:#0e3a46}
+.chip b{color:var(--sun);font-weight:600}
+</style>
+<header class="top">
+ <div class="wrap">
+  <div>
+   <h1>7人旅 飛行機代ウォッチ</h1>
+   <p>2027年2月22日（月）〜26日（金）・東京発・7人・予算 1人15万円</p>
+  </div>
+  <div class="stamp"><span class="chip">最終チェック <b id="last" class="n">—</b></span><span class="chip">毎日1回 Google フライトで確認</span></div>
+ </div>
+</header>
+
+<style>
+.mapband{background:var(--sea);color:#eaf6f3;padding-bottom:22px}
+.mapwrap{position:relative;border-radius:18px;overflow:hidden;background:radial-gradient(120% 90% at 60% 40%,#124a58,#0a2a33)}
+#world{display:block;width:100%;height:min(56vh,520px);touch-action:none;cursor:grab}
+#world .land{fill:var(--land);stroke:#3d858b;stroke-width:.4}
+#world .grat{fill:none;stroke:#ffffff10}
+.pin{cursor:pointer}
+.pin circle{stroke:#0b2f3a;stroke-width:1.5}
+.pin.sel circle.ring{fill:none;stroke:#fff;stroke-width:2}
+.pin text{font-family:Outfit,'Zen Kaku Gothic New',sans-serif;font-weight:600;fill:#fff;paint-order:stroke;stroke:#0b2f3a}
+.pin.off{opacity:.35}
+.mapctl{position:absolute;inset:12px 12px auto auto;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.mapctl button{min-height:40px;padding:0 14px;border-radius:10px;border:1px solid #2f6470;background:#0b2f3acc;color:#eaf6f3;cursor:pointer}
+.mapctl button[aria-pressed=true]{background:var(--sun);color:#10201f;border-color:var(--sun)}
+.legend{position:absolute;left:14px;bottom:12px;display:flex;align-items:center;gap:8px;font-size:13px;color:#cfe7e2;background:#0b2f3acc;padding:6px 10px;border-radius:10px}
+.legend i{display:block;width:120px;height:8px;border-radius:4px;background:linear-gradient(90deg,var(--sun),var(--coral))}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px;margin-top:16px}
+.fig{border-top:2px solid #2f6470;padding-top:10px}
+.fig small{display:block;color:#a9cbc6;font-size:13px}
+.fig strong{font-size:30px;line-height:1.1;font-weight:600}
+.fig span{display:block;font-size:14px;color:#cfe7e2}
+.ctrls{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:16px 0 0;font-size:14px;color:#cfe7e2}
+.ctrls label{display:flex;align-items:center;gap:10px}
+.ctrls input[type=range]{width:180px;accent-color:var(--sun);height:44px}
+.ctrls select{min-height:44px;border-radius:10px;border:1px solid #2f6470;background:#0e3a46;color:#eaf6f3;padding:0 10px;font-size:16px}
+</style>
+<section class="mapband">
+ <div class="wrap">
+  <div class="mapwrap">
+   <svg id="world" role="img" aria-label="行き先と航空券の値段の世界地図"></svg>
+   <div class="mapctl"><button id="vAsia" aria-pressed="true">アジア</button><button id="vWorld" aria-pressed="false">世界</button></div>
+   <div class="legend"><span>安い</span><i></i><span>高い</span></div>
+  </div>
+  <div class="ctrls">
+   <label>総額の上限 <input id="cap" type="range" min="60000" max="250000" step="5000" value="150000"><b id="capv" class="n">15.0万円</b></label>
+   <label>地域 <select id="region"></select></label>
+   <label>並べ方 <select id="sort"><option value="total">総額が安い順</option><option value="flight">航空券が安い順</option><option value="drop">値下がり順</option></select></label>
+  </div>
+  <div class="figs" id="figs"></div>
+ </div>
+</section>
+
+<style>
+.main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px;padding-top:28px;padding-bottom:40px}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
+h2{font-size:22px;margin:0 0 4px;line-height:1.2}
+.sub{color:var(--mute);font-size:14px;margin:0 0 14px}
+.rank{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.rank li button{width:100%;text-align:left;display:grid;grid-template-columns:2em minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:10px 12px;border:1px solid transparent;border-radius:12px;background:none;cursor:pointer;min-height:44px}
+.rank li button:hover{background:var(--card)}
+.rank li button[aria-current=true]{background:var(--card);border-color:var(--teal)}
+.rank .no{color:var(--mute);font-size:14px}
+.rank .nm{font-weight:700}
+.rank .nm small{font-weight:400;color:var(--mute);margin-left:6px;font-size:13px}
+.rank .tt{font-size:18px;font-weight:600;text-align:right}
+.rank .bar{grid-column:2/4;display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--line)}
+.rank .bar i{display:block;height:100%}
+.rank .ov .tt{color:var(--up)}
+.k-fl{background:var(--teal)}.k-lo{background:#5fb3c4}.k-fo{background:var(--sun)}.k-fu{background:var(--coral)}.k-ex{background:#9aa7a5}
+.keys{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);margin:0 0 10px}
+.keys span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--c)}
+.dlt{font-size:13px;font-weight:600}
+.dn{color:var(--down)}.up{color:var(--up)}
+</style>
+<main class="wrap main">
+ <section aria-labelledby="rk">
+  <h2 id="rk">行き先ランキング</h2>
+  <p class="sub">1人あたりの総額の目安（航空券＋宿＋ご飯＋遊び＋その他）。行き先を選ぶと右に詳細が出ます。</p>
+  <div class="keys"><span style="--c:var(--teal)">航空券</span><span style="--c:#5fb3c4">宿</span><span style="--c:var(--sun)">ご飯</span><span style="--c:var(--coral)">遊び</span><span style="--c:#9aa7a5">ビザ・成田交通費</span></div>
+  <ol class="rank" id="rank"></ol>
+ </section>
+
+<style>
+.det{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;align-self:start;position:sticky;top:16px}
+@media(max-width:900px){.det{position:static}}
+.dh{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-start;justify-content:space-between}
+.dh h3{margin:0;font-size:clamp(28px,4vw,38px);line-height:1.05}
+.dh p{margin:4px 0 0;color:var(--mute);font-size:14px}
+.cta{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;background:var(--sea);color:#fff;text-decoration:none;font-weight:700;font-size:15px}
+.cta:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:14px;margin:20px 0}
+.big div small{display:block;color:var(--mute);font-size:13px}
+.big div strong{font-size:30px;font-weight:600;line-height:1.15}
+.big div span{display:block;font-size:13px;color:var(--mute)}
+.blk{border-top:1px solid var(--line);padding-top:16px;margin-top:18px}
+.blk h4{margin:0 0 10px;font-size:17px}
+.nights{display:flex;gap:6px;margin-bottom:12px}
+.nights button{min-height:40px;min-width:64px;border-radius:10px;border:1px solid var(--line);background:none;cursor:pointer}
+.nights button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.cost{display:grid;gap:8px}
+.cost .row{display:grid;grid-template-columns:9em minmax(0,1fr) 6.5em;gap:10px;align-items:center;font-size:15px}
+.cost .row i{display:block;height:12px;border-radius:6px}
+.cost .row b{text-align:right;font-weight:600}
+.cost .sum{border-top:1px dashed var(--line);padding-top:8px;font-weight:700}
+.cost .sum b{font-size:20px}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}
+#trend{display:block;width:100%;height:190px}
+#trend text{font:12px Outfit,sans-serif;fill:var(--mute)}
+.info{display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:8px 14px;margin:0;font-size:15px}
+.info dt{color:var(--mute)}.info dd{margin:0}
+#spotmap{display:block;width:100%;height:280px;border-radius:12px;background:#0f3d4a}
+#spotmap .land{fill:#2a6b72;stroke:#4c9298;stroke-width:.6}
+#spotmap text{font:700 12px Outfit,sans-serif;fill:#10201f}
+#spotmap .lbl{font:500 12px "Zen Kaku Gothic New",sans-serif;fill:#fff;paint-order:stroke;stroke:#0b2f3a;stroke-width:3px}
+.spots{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px}
+.spots li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px}
+.spots .num{width:28px;height:28px;border-radius:50%;background:var(--sun);color:#10201f;display:grid;place-items:center;font:700 14px Outfit,sans-serif}
+.spots b{display:block}.spots span{font-size:14px;color:var(--mute)}
+.spots a{font-size:14px;color:var(--teal);font-weight:700}
+</style>
+ <section class="det" id="det" aria-live="polite"></section>
+</main>
+
+<style>
+.foot{background:var(--sea);color:#cfe7e2;padding:28px 0 40px;font-size:14px}
+.foot h2{color:#fff;font-size:18px}
+.foot ul{margin:8px 0 0;padding-left:1.2em;display:grid;gap:4px;max-width:70ch}
+</style>
+<footer class="foot">
+ <div class="wrap">
+  <h2>このページのしくみ</h2>
+  <ul>
+   <li>毎日1回、Google フライトで「2/22〜2/26・東京発・大人7人」の往復の最安値を調べて記録します。これまでの最安値を更新すると、スマホに通知が届きます。</li>
+   <li>航空券は1人あたりの往復で、税金・燃油込みです。預け荷物代とカード手数料は含みません。成田発の便は、成田までの交通費として1人2,000円を足しています。</li>
+   <li>宿・ご飯・遊びの金額は目安で、現地の値段を調べたものではありません（香港とマニラの宿代のみ Booking.com で確認）。</li>
+   <li>記録の初回（12/15・12/19）には、1人で検索した値段や、Expedia・Trip.com の値段が混ざっています。各行き先の「出どころ」に書いてあります。</li>
+  </ul>
+ </div>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const yen=v=>Math.round(v).toLocaleString('ja-JP')+'円';
+const man=v=>(v/10000).toFixed(1)+'万';
+let D,land110,land50,sel=null,nightsOv={},view='asia';
+const st={cap:150000,region:'すべて',sort:'total'};
+
+function stats(d){
+  const h=D.history.filter(x=>x.id===d.id).sort((a,b)=>a.d<b.d?-1:1);
+  const last=h[h.length-1],prev=h[h.length-2];
+  const low=h.reduce((m,x)=>x.p<m.p?x:m,h[0]);
+  return {h,last,prev,low};
+}
+function cost(d,s,n){
+  n=n??nightsOv[d.id]??d.nights;
+  const fl=s.last?s.last.p:0,ex=(s.last&&s.last.from==='NRT'?D.trip.naritaExtra:0)+(d.visa||0);
+  const lo=d.lodge*n,fo=d.food*(n+1),fu=d.fun;
+  return {n,fl,lo,fo,fu,ex,total:fl+lo+fo+fu+ex};
+}
+function rows(){
+  return D.dest.map(d=>{const s=stats(d);return {d,s,c:cost(d,s),drop:s.prev?s.last.p-s.prev.p:0}})
+    .filter(r=>r.s.last&&(st.region==='すべて'||r.d.region===st.region));
+}
+const color=()=>{const all=rows().map(r=>r.c.total);return d3.scaleLinear().domain([d3.min(all),Math.min(d3.max(all),250000)]).range(['#ffd23f','#ff5a3c']).clamp(true)};
+
+/* ---------- world map ---------- */
+const svg=d3.select('#world'),g=svg.append('g');
+let proj,path,zoom,k=1;
+function drawWorld(){
+  const el=$('world'),W=el.clientWidth,H=el.clientHeight;
+  proj=d3.geoNaturalEarth1().fitExtent([[10,10],[W-10,H-10]],{type:'Sphere'});
+  path=d3.geoPath(proj);
+  g.selectAll('*').remove();
+  g.append('path').attr('class','grat').attr('d',path(d3.geoGraticule10()));
+  g.append('path').attr('class','land').attr('d',path(topojson.feature(land110,land110.objects.land)));
+  g.append('g').attr('id','pins');
+  zoom=d3.zoom().scaleExtent([1,14]).translateExtent([[0,0],[W,H]]).on('zoom',e=>{k=e.transform.k;g.attr('transform',e.transform);pins()});
+  svg.call(zoom);
+  setView(view,false);
+}
+function setView(v,anim=true){
+  view=v;$('vAsia').setAttribute('aria-pressed',v==='asia');$('vWorld').setAttribute('aria-pressed',v==='world');
+  const el=$('world'),W=el.clientWidth,H=el.clientHeight;
+  let t=d3.zoomIdentity;
+  if(v==='asia'){
+    const a=proj([92,48]),b=proj([150,-10]);
+    const s=Math.min(14,0.92/Math.max((b[0]-a[0])/W,(b[1]-a[1])/H));
+    t=d3.zoomIdentity.translate(W/2-s*(a[0]+b[0])/2,H/2-s*(a[1]+b[1])/2).scale(s);
+  }
+  (anim?svg.transition().duration(600):svg).call(zoom.transform,t);
+}
+function pins(){
+  if(!proj)return;
+  const col=color(),rs=rows().sort((a,b)=>a.s.last.p-b.s.last.p),r=7/k,boxes=[];
+  const gp=g.select('#pins');
+  const sel2=gp.selectAll('g.pin').data(rs,x=>x.d.id);
+  sel2.exit().remove();
+  const en=sel2.enter().append('g').attr('class','pin').attr('tabindex',0).attr('role','button')
+    .on('click',(e,x)=>pick(x.d.id)).on('keydown',(e,x)=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(x.d.id)}});
+  en.append('circle').attr('class','ring');en.append('circle').attr('class','dot');en.append('text');en.append('title');
+  const all=en.merge(sel2);
+  all.each(function(x){
+    const [px,py]=proj([x.d.lon,x.d.lat]),G=d3.select(this);
+    G.attr('transform',`translate(${px},${py})`).classed('off',x.c.total>st.cap).classed('sel',x.d.id===sel);
+    G.select('.dot').attr('r',r).attr('fill',col(x.c.total)).attr('stroke-width',1.5/k);
+    G.select('.ring').attr('r',r*1.9).attr('stroke-width',2/k).attr('display',x.d.id===sel?null:'none');
+    G.select('title').text(`${x.d.name} 総額${man(x.c.total)}円／航空券${man(x.s.last.p)}円`);
+    // label with collision check in screen space
+    const fs=12/k,lw=(x.d.name.length*12+40)/k,lh=16/k,bx=px+r*1.6,by=py-lh/2;
+    const hit=boxes.some(b=>bx<b[0]+b[2]&&bx+lw>b[0]&&by<b[1]+b[3]&&by+lh>b[1]);
+    const show=x.d.id===sel||!hit;
+    if(show)boxes.push([bx,by,lw,lh]);
+    G.select('text').attr('x',r*1.6).attr('y',4/k).attr('font-size',fs).attr('stroke-width',3/k).attr('display',show?null:'none')
+      .text(`${x.d.name} ${man(x.c.total)}`);
+  });
+  all.filter(x=>x.d.id===sel).raise();
+}
+
+/* ---------- figures, ranking ---------- */
+function figs(){
+  const rs=rows(),ok=rs.filter(r=>r.c.total<=st.cap),best=[...rs].sort((a,b)=>a.c.total-b.c.total)[0];
+  const drops=rs.filter(r=>r.drop<0).length,ups=rs.filter(r=>r.drop>0).length;
+  const fl=[...rs].sort((a,b)=>a.s.last.p-b.s.last.p)[0];
+  $('figs').innerHTML=[
+    ['総額が一番安い',best?`${man(best.c.total)}円`:'—',best?best.d.name:''],
+    ['航空券が一番安い',fl?`${man(fl.s.last.p)}円`:'—',fl?fl.d.name:''],
+    ['上限内の行き先',`${ok.length}<small style="display:inline;font-size:16px"> / ${rs.length}</small>`,`上限 ${man(st.cap)}円`],
+    ['前回から',`${drops}<small style="display:inline;font-size:16px"> 値下がり</small>`,`${ups}か所が値上がり`]
+  ].map(f=>`<div class="fig"><small>${f[0]}</small><strong class="n">${f[1]}</strong><span>${esc(f[2])}</span></div>`).join('');
+}
+function rank(){
+  const rs=rows().sort((a,b)=>st.sort==='flight'?a.s.last.p-b.s.last.p:st.sort==='drop'?a.drop-b.drop:a.c.total-b.c.total);
+  const mx=Math.max(...rs.map(r=>r.c.total));
+  $('rank').innerHTML=rs.map((r,i)=>{
+    const c=r.c,w=v=>(v/mx*100).toFixed(2)+'%';
+    const dl=r.drop?`<span class="dlt ${r.drop<0?'dn':'up'}">${r.drop<0?'▼':'▲'}${Math.abs(r.drop).toLocaleString()}</span>`:'';
+    return `<li class="${c.total>st.cap?'ov':''}"><button data-id="${esc(r.d.id)}" aria-current="${r.d.id===sel}">
+      <span class="no n">${i+1}</span><span class="nm">${esc(r.d.name)}<small>${esc(r.d.country)}・${c.n}泊 ${dl}</small></span><span class="tt n">${man(c.total)}円</span>
+      <span class="bar"><i class="k-fl" style="width:${w(c.fl)}"></i><i class="k-lo" style="width:${w(c.lo)}"></i><i class="k-fo" style="width:${w(c.fo)}"></i><i class="k-fu" style="width:${w(c.fu)}"></i><i class="k-ex" style="width:${w(c.ex)}"></i></span>
+    </button></li>`}).join('');
+}
+
+/* ---------- detail ---------- */
+function gfUrl(d,s){
+  const from=s.last&&s.last.from==='HND'?'HND':s.last&&s.last.from==='NRT'?'NRT':'TYO';
+  const end=d.id==='DEL'?'2027-02-25':'2027-02-26';
+  return `https://www.google.com/travel/flights?q=${encodeURIComponent(`Flights to ${d.id} from ${from} on 2027-02-22 through ${end} 7 passengers`)}&curr=JPY&hl=ja&gl=JP`;
+}
+function detail(){
+  const d=D.dest.find(x=>x.id===sel);if(!d){$('det').innerHTML='';return}
+  const s=stats(d),c=cost(d,s),diff=s.prev?s.last.p-s.prev.p:null;
+  const items=[['航空券',c.fl,'k-fl'],['宿（'+c.n+'泊）',c.lo,'k-lo'],['ご飯（'+(c.n+1)+'日）',c.fo,'k-fo'],['遊び・移動',c.fu,'k-fu'],['ビザ・成田交通費',c.ex,'k-ex']];
+  const mx=Math.max(...items.map(x=>x[1]));
+  $('det').innerHTML=`
+   <div class="dh"><div><h3>${esc(d.name)}</h3><p>${esc(d.country)}・${esc(d.region)}</p></div>
+    <a class="cta" href="${esc(gfUrl(d,s))}" target="_blank" rel="noopener">Google フライトで今の値段を見る</a></div>
+   <div class="big">
+    <div><small>総額の目安（1人）</small><strong class="n" style="color:${c.total>st.cap?'var(--up)':'inherit'}">${yen(c.total)}</strong><span>${c.total>st.cap?'上限を'+yen(c.total-st.cap)+'超え':'上限まであと'+yen(st.cap-c.total)}</span></div>
+    <div><small>航空券（最新）</small><strong class="n">${yen(s.last.p)}</strong><span>${diff===null?'記録1回目':diff===0?'前回と同じ':`<b class="${diff<0?'dn':'up'}">${diff<0?'▼':'▲'}${yen(Math.abs(diff))}</b> 前回比`}</span></div>
+    <div><small>これまでの最安値</small><strong class="n">${yen(s.low.p)}</strong><span>${esc(s.low.d)}</span></div>
+   </div>
+   <div class="blk"><h4>費用の内訳</h4>
+    <div class="nights" role="group" aria-label="泊数">${[2,3,4].map(n=>`<button data-n="${n}" aria-pressed="${n===c.n}">${n}泊</button>`).join('')}</div>
+    <div class="cost">${items.map(x=>`<div class="row"><span>${x[0]}</span><i class="${x[2]}" style="width:${(x[1]/mx*100).toFixed(1)}%"></i><b class="n">${yen(x[1])}</b></div>`).join('')}
+     <div class="row sum"><span>合計</span><span></span><b class="n">${yen(c.total)}</b></div></div>
+    <p class="note">宿は1人1泊${yen(d.lodge)}、ご飯は1日${yen(d.food)}の目安。預け荷物代は含みません。</p></div>
+   <div class="blk"><h4>航空券の値動き</h4><svg id="trend" aria-label="航空券の値段の推移"></svg>
+    <p class="note">出どころ：${esc(s.last.s)}（${esc(s.last.d)}）・発着 ${esc(s.last.from)}</p></div>
+   <div class="blk"><h4>便・空港・入国</h4><dl class="info">
+    <dt>便</dt><dd>${esc(d.flight)}</dd><dt>空港</dt><dd>${esc(d.airport)}</dd><dt>入国</dt><dd>${esc(d.entry)}</dd>
+    <dt>2月の気候</dt><dd>${esc(d.climate)}</dd><dt>楽しみ方</dt><dd>${esc(d.vibe)}</dd></dl>
+    <p class="note">入国条件は変わることがあります。出発前に外務省の海外安全ホームページで確認してください。</p></div>
+   <div class="blk"><h4>観光スポット</h4><svg id="spotmap" role="img" aria-label="${esc(d.name)}の観光スポットの地図"></svg>
+    <ol class="spots">${d.spots.map((p,i)=>`<li><span class="num">${i+1}</span><div><b>${esc(p.n)}</b><span>${esc(p.d)}</span> <a href="https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lon}" target="_blank" rel="noopener">地図で開く</a></div></li>`).join('')}</ol></div>`;
+  $('det').querySelectorAll('.nights button').forEach(b=>b.onclick=()=>{nightsOv[d.id]=+b.dataset.n;refresh()});
+  trend(s.h);spotmap(d);
+}
+function trend(h){
+  const el=$('trend');if(!el)return;const W=el.clientWidth,H=190,m={l:56,r:16,t:14,b:26};
+  const sv=d3.select(el);sv.selectAll('*').remove();
+  const x=d3.scaleTime().domain(d3.extent(h,p=>new Date(p.d+'T00:00'))).range([m.l,W-m.r]);
+  if(h.length<2)x.domain([new Date(h[0].d+'T00:00'),new Date(D.trip.start+'T00:00')]);
+  const lo=d3.min(h,p=>p.p),hi=d3.max(h,p=>p.p),pad=Math.max(2000,(hi-lo)*.25);
+  const y=d3.scaleLinear().domain([lo-pad,hi+pad]).nice(4).range([H-m.b,m.t]);
+  y.ticks(4).forEach(t=>{sv.append('line').attr('x1',m.l).attr('x2',W-m.r).attr('y1',y(t)).attr('y2',y(t)).attr('stroke','var(--line)');
+    sv.append('text').attr('x',m.l-8).attr('y',y(t)+4).attr('text-anchor','end').text(man(t))});
+  x.ticks(Math.max(2,Math.floor(W/110))).forEach(t=>sv.append('text').attr('x',x(t)).attr('y',H-6).attr('text-anchor','middle').text(d3.timeFormat('%-m/%-d')(t)));
+  sv.append('path').attr('fill','none').attr('stroke','var(--teal)').attr('stroke-width',2.5)
+    .attr('d',d3.line().x(p=>x(new Date(p.d+'T00:00'))).y(p=>y(p.p))(h));
+  const low=d3.min(h,p=>p.p);
+  h.forEach(p=>sv.append('circle').attr('cx',x(new Date(p.d+'T00:00'))).attr('cy',y(p.p)).attr('r',p.p===low?6:4)
+    .attr('fill',p.p===low?'var(--sun)':'var(--teal)').attr('stroke','var(--card)').attr('stroke-width',2));
+  if(h.length<2)sv.append('text').attr('x',x(new Date(h[0].d+'T00:00'))+12).attr('y',y(h[0].p)-10).text('毎日の記録がここに伸びます');
+}
+async function spotmap(d){
+  const el=$('spotmap');if(!el)return;
+  if(!land50){try{land50=await (await fetch('land-50m.json')).json()}catch(e){return}}
+  if(!$('spotmap')||sel!==d.id)return;
+  const W=el.clientWidth,H=280,sv=d3.select(el);sv.selectAll('*').remove();
+  const pts=d.spots.map(p=>[p.lon,p.lat]).concat([[d.lon,d.lat]]);
+  let [x0,y0]=[d3.min(pts,p=>p[0]),d3.min(pts,p=>p[1])],[x1,y1]=[d3.max(pts,p=>p[0]),d3.max(pts,p=>p[1])];
+  const pd=Math.max(.15,(x1-x0)*.2,(y1-y0)*.2);x0-=pd;x1+=pd;y0-=pd;y1+=pd;
+  const box={type:'Feature',geometry:{type:'MultiPoint',coordinates:[[x0,y0],[x1,y1]]}};
+  const pj=d3.geoMercator().fitExtent([[30,24],[W-30,H-24]],box),pa=d3.geoPath(pj);
+  sv.append('path').attr('class','land').attr('d',pa(topojson.feature(land50,land50.objects.land)));
+  const [ax,ay]=pj([d.lon,d.lat]);
+  sv.append('rect').attr('x',ax-7).attr('y',ay-7).attr('width',14).attr('height',14).attr('rx',3).attr('fill','#fff');
+  sv.append('text').attr('class','lbl').attr('x',ax+11).attr('y',ay+4).text('✈ 空港');
+  d.spots.forEach((p,i)=>{const [px,py]=pj([p.lon,p.lat]);
+    sv.append('circle').attr('cx',px).attr('cy',py).attr('r',11).attr('fill','#ffd23f').attr('stroke','#0b2f3a').attr('stroke-width',2);
+    sv.append('text').attr('x',px).attr('y',py+4).attr('text-anchor','middle').text(i+1);});
+}
+
+/* ---------- wiring ---------- */
+function pick(id){sel=id;if(location.hash!=='#'+id)history.replaceState(null,'','#'+id);refresh();
+  if(innerWidth<=900)$('det').scrollIntoView({behavior:'smooth',block:'start'})}
+function refresh(){figs();rank();pins();detail()}
+$('rank').addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(b)pick(b.dataset.id)});
+$('cap').addEventListener('input',e=>{st.cap=+e.target.value;$('capv').textContent=man(st.cap)+'円';refresh()});
+$('region').addEventListener('change',e=>{st.region=e.target.value;refresh()});
+$('sort').addEventListener('change',e=>{st.sort=e.target.value;rank()});
+$('vAsia').onclick=()=>setView('asia');$('vWorld').onclick=()=>setView('world');
+addEventListener('hashchange',()=>{const id=location.hash.slice(1);if(D.dest.some(x=>x.id===id)&&id!==sel){sel=id;refresh()}});
+let rt;const ro=new ResizeObserver(()=>{clearTimeout(rt);rt=setTimeout(()=>{if(land110){drawWorld();pins();const s=D.dest.find(x=>x.id===sel);if(s){trend(stats(s).h);spotmap(s)}}},150)});
+
+addEventListener('claude:export',e=>e.detail.setRows('#rank',rows().map(r=>({行き先:r.d.name,国:r.d.country,航空券:r.s.last.p,総額目安:r.c.total,泊数:r.c.n,記録日:r.s.last.d}))));
+
+(async()=>{
+  [D,land110]=await Promise.all([fetch('data.json').then(r=>r.json()),fetch('land-110m.json').then(r=>r.json())]);
+  D.history=D.history.filter(x=>x.id);
+  $('last').textContent=D.lastCheck.replace(/^\d{4}-0?(\d+)-0?(\d+)$/,'$1/$2');
+  $('region').innerHTML=['すべて',...new Set(D.dest.map(d=>d.region))].map(r=>`<option>${esc(r)}</option>`).join('');
+  const h=location.hash.slice(1);
+  sel=D.dest.some(x=>x.id===h)?h:rows().sort((a,b)=>a.c.total-b.c.total)[0].d.id;
+  drawWorld();refresh();ro.observe($('world'));
+})();
+}
+</script>
+</body>
+</html>
