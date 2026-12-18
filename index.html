@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>7人旅 飛行機代ウォッチ</title>
-<meta name="claude:search" content="海外旅行の飛行機代を毎日記録し、行き先ごとの最安値と値動きを見るトラッカー。世界地図のピンに値段が出て、行き先を選ぶと総費用の目安、値段の推移グラフ、空港と入国の情報、観光スポットの地図が見られる。航空券の価格ウォッチ、旅行予算ダッシュボードのようなページ。">
+<meta name="claude:search" content="海外旅行の飛行機代を毎日記録し、行き先ごとの最安値と値動きを見るトラッカー。世界地図のピンに航空券の値段が出て、行き先を選ぶと値段の推移グラフ、空港と入国の情報、観光スポットの地図が見られる。航空券の価格ウォッチ、旅行予算ダッシュボードのようなページ。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -34,7 +34,7 @@ pre,.scroll{overflow-x:auto}
  <div class="wrap">
   <div>
    <h1>7人旅 飛行機代ウォッチ</h1>
-   <p>2027年2月22日（月）〜26日（金）・東京発・7人・予算 1人15万円</p>
+   <p>2027年2月22日（月）〜26日（金）・東京発・大人7人・1人あたり往復</p>
   </div>
   <div class="stamp"><span class="chip">最終チェック <b id="last" class="n">—</b></span><span class="chip">毎日1回 Google フライトで確認</span></div>
  </div>
@@ -74,9 +74,9 @@ pre,.scroll{overflow-x:auto}
    <div class="legend"><span>安い</span><i></i><span>高い</span></div>
   </div>
   <div class="ctrls">
-   <label>総額の上限 <input id="cap" type="range" min="60000" max="250000" step="5000" value="150000"><b id="capv" class="n">15.0万円</b></label>
+   <label>航空券の上限 <input id="cap" type="range" min="20000" max="200000" step="5000" value="100000"><b id="capv" class="n">10.0万円</b></label>
    <label>地域 <select id="region"></select></label>
-   <label>並べ方 <select id="sort"><option value="total">総額が安い順</option><option value="flight">航空券が安い順</option><option value="drop">値下がり順</option></select></label>
+   <label>並べ方 <select id="sort"><option value="flight">安い順</option><option value="drop">値下がり順</option></select></label>
   </div>
   <div class="figs" id="figs"></div>
  </div>
@@ -107,8 +107,7 @@ h2{font-size:22px;margin:0 0 4px;line-height:1.2}
 <main class="wrap main">
  <section aria-labelledby="rk">
   <h2 id="rk">行き先ランキング</h2>
-  <p class="sub">1人あたりの総額の目安（航空券＋宿＋ご飯＋遊び＋その他）。行き先を選ぶと右に詳細が出ます。</p>
-  <div class="keys"><span style="--c:var(--teal)">航空券</span><span style="--c:#5fb3c4">宿</span><span style="--c:var(--sun)">ご飯</span><span style="--c:var(--coral)">遊び</span><span style="--c:#9aa7a5">ビザ・成田交通費</span></div>
+  <p class="sub">航空券の1人あたりの往復料金（税・燃油込み、7人で検索）。行き先を選ぶと右に詳細が出ます。</p>
   <ol class="rank" id="rank"></ol>
  </section>
 
@@ -163,8 +162,7 @@ h2{font-size:22px;margin:0 0 4px;line-height:1.2}
   <h2>このページのしくみ</h2>
   <ul>
    <li>毎日1回、Google フライトで「2/22〜2/26・東京発・大人7人」の往復の最安値を調べて記録します。これまでの最安値を更新すると、スマホに通知が届きます。</li>
-   <li>航空券は1人あたりの往復で、税金・燃油込みです。預け荷物代とカード手数料は含みません。成田発の便は、成田までの交通費として1人2,000円を足しています。</li>
-   <li>宿・ご飯・遊びの金額は目安で、現地の値段を調べたものではありません（香港とマニラの宿代のみ Booking.com で確認）。</li>
+   <li>値段は1人あたりの往復で、税金・燃油込みです。預け荷物代とカード手数料は含みません。成田発の便は、成田までの交通費（往復2,000円ほど）が別にかかります。</li>
    <li>記録の初回（12/15・12/19）には、1人で検索した値段や、Expedia・Trip.com の値段が混ざっています。各行き先の「出どころ」に書いてあります。</li>
   </ul>
  </div>
@@ -177,9 +175,10 @@ h2{font-size:22px;margin:0 0 4px;line-height:1.2}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const yen=v=>Math.round(v).toLocaleString('ja-JP')+'円';
+const ap=c=>({HND:'羽田',NRT:'成田',TYO:'東京'}[c]||c);
 const man=v=>(v/10000).toFixed(1)+'万';
 let D,land110,land50,sel=null,nightsOv={},view='asia';
-const st={cap:150000,region:'すべて',sort:'total'};
+const st={cap:100000,region:'すべて',sort:'flight'};
 
 function stats(d){
   const h=D.history.filter(x=>x.id===d.id).sort((a,b)=>a.d<b.d?-1:1);
@@ -189,9 +188,8 @@ function stats(d){
 }
 function cost(d,s,n){
   n=n??nightsOv[d.id]??d.nights;
-  const fl=s.last?s.last.p:0,ex=(s.last&&s.last.from==='NRT'?D.trip.naritaExtra:0)+(d.visa||0);
-  const lo=d.lodge*n,fo=d.food*(n+1),fu=d.fun;
-  return {n,fl,lo,fo,fu,ex,total:fl+lo+fo+fu+ex};
+  const fl=s.last?s.last.p:0,ex=0;
+  return {n,fl,total:fl};
 }
 function rows(){
   return D.dest.map(d=>{const s=stats(d);return {d,s,c:cost(d,s),drop:s.prev?s.last.p-s.prev.p:0}})
@@ -240,7 +238,7 @@ function pins(){
     G.attr('transform',`translate(${px},${py})`).classed('off',x.c.total>st.cap).classed('sel',x.d.id===sel);
     G.select('.dot').attr('r',r).attr('fill',col(x.c.total)).attr('stroke-width',1.5/k);
     G.select('.ring').attr('r',r*1.9).attr('stroke-width',2/k).attr('display',x.d.id===sel?null:'none');
-    G.select('title').text(`${x.d.name} 総額${man(x.c.total)}円／航空券${man(x.s.last.p)}円`);
+    G.select('title').text(`${x.d.name} 航空券${man(x.s.last.p)}円`);
     // label with collision check in screen space
     const fs=12/k,lw=(x.d.name.length*12+40)/k,lh=16/k,bx=px+r*1.6,by=py-lh/2;
     const hit=boxes.some(b=>bx<b[0]+b[2]&&bx+lw>b[0]&&by<b[1]+b[3]&&by+lh>b[1]);
@@ -258,21 +256,20 @@ function figs(){
   const drops=rs.filter(r=>r.drop<0).length,ups=rs.filter(r=>r.drop>0).length;
   const fl=[...rs].sort((a,b)=>a.s.last.p-b.s.last.p)[0];
   $('figs').innerHTML=[
-    ['総額が一番安い',best?`${man(best.c.total)}円`:'—',best?best.d.name:''],
     ['航空券が一番安い',fl?`${man(fl.s.last.p)}円`:'—',fl?fl.d.name:''],
     ['上限内の行き先',`${ok.length}<small style="display:inline;font-size:16px"> / ${rs.length}</small>`,`上限 ${man(st.cap)}円`],
     ['前回から',`${drops}<small style="display:inline;font-size:16px"> 値下がり</small>`,`${ups}か所が値上がり`]
   ].map(f=>`<div class="fig"><small>${f[0]}</small><strong class="n">${f[1]}</strong><span>${esc(f[2])}</span></div>`).join('');
 }
 function rank(){
-  const rs=rows().sort((a,b)=>st.sort==='flight'?a.s.last.p-b.s.last.p:st.sort==='drop'?a.drop-b.drop:a.c.total-b.c.total);
+  const rs=rows().sort((a,b)=>st.sort==='drop'?a.drop-b.drop:a.s.last.p-b.s.last.p);
   const mx=Math.max(...rs.map(r=>r.c.total));
   $('rank').innerHTML=rs.map((r,i)=>{
     const c=r.c,w=v=>(v/mx*100).toFixed(2)+'%';
     const dl=r.drop?`<span class="dlt ${r.drop<0?'dn':'up'}">${r.drop<0?'▼':'▲'}${Math.abs(r.drop).toLocaleString()}</span>`:'';
     return `<li class="${c.total>st.cap?'ov':''}"><button data-id="${esc(r.d.id)}" aria-current="${r.d.id===sel}">
-      <span class="no n">${i+1}</span><span class="nm">${esc(r.d.name)}<small>${esc(r.d.country)}・${c.n}泊 ${dl}</small></span><span class="tt n">${man(c.total)}円</span>
-      <span class="bar"><i class="k-fl" style="width:${w(c.fl)}"></i><i class="k-lo" style="width:${w(c.lo)}"></i><i class="k-fo" style="width:${w(c.fo)}"></i><i class="k-fu" style="width:${w(c.fu)}"></i><i class="k-ex" style="width:${w(c.ex)}"></i></span>
+      <span class="no n">${i+1}</span><span class="nm">${esc(r.d.name)}<small>${esc(r.d.country)}・${esc(ap(r.s.last.from))}発 ${dl}</small></span><span class="tt n">${man(c.total)}円</span>
+      <span class="bar"><i class="k-fl" style="width:${w(c.fl)}"></i></span>
     </button></li>`}).join('');
 }
 
@@ -285,30 +282,21 @@ function gfUrl(d,s){
 function detail(){
   const d=D.dest.find(x=>x.id===sel);if(!d){$('det').innerHTML='';return}
   const s=stats(d),c=cost(d,s),diff=s.prev?s.last.p-s.prev.p:null;
-  const items=[['航空券',c.fl,'k-fl'],['宿（'+c.n+'泊）',c.lo,'k-lo'],['ご飯（'+(c.n+1)+'日）',c.fo,'k-fo'],['遊び・移動',c.fu,'k-fu'],['ビザ・成田交通費',c.ex,'k-ex']];
-  const mx=Math.max(...items.map(x=>x[1]));
   $('det').innerHTML=`
    <div class="dh"><div><h3>${esc(d.name)}</h3><p>${esc(d.country)}・${esc(d.region)}</p></div>
     <a class="cta" href="${esc(gfUrl(d,s))}" target="_blank" rel="noopener">Google フライトで今の値段を見る</a></div>
    <div class="big">
-    <div><small>総額の目安（1人）</small><strong class="n" style="color:${c.total>st.cap?'var(--up)':'inherit'}">${yen(c.total)}</strong><span>${c.total>st.cap?'上限を'+yen(c.total-st.cap)+'超え':'上限まであと'+yen(st.cap-c.total)}</span></div>
-    <div><small>航空券（最新）</small><strong class="n">${yen(s.last.p)}</strong><span>${diff===null?'記録1回目':diff===0?'前回と同じ':`<b class="${diff<0?'dn':'up'}">${diff<0?'▼':'▲'}${yen(Math.abs(diff))}</b> 前回比`}</span></div>
+    <div><small>航空券（最新・1人往復）</small><strong class="n">${yen(s.last.p)}</strong><span>${diff===null?'記録1回目':diff===0?'前回と同じ':`<b class="${diff<0?'dn':'up'}">${diff<0?'▼':'▲'}${yen(Math.abs(diff))}</b> 前回比`}</span></div>
     <div><small>これまでの最安値</small><strong class="n">${yen(s.low.p)}</strong><span>${esc(s.low.d)}</span></div>
    </div>
-   <div class="blk"><h4>費用の内訳</h4>
-    <div class="nights" role="group" aria-label="泊数">${[2,3,4].map(n=>`<button data-n="${n}" aria-pressed="${n===c.n}">${n}泊</button>`).join('')}</div>
-    <div class="cost">${items.map(x=>`<div class="row"><span>${x[0]}</span><i class="${x[2]}" style="width:${(x[1]/mx*100).toFixed(1)}%"></i><b class="n">${yen(x[1])}</b></div>`).join('')}
-     <div class="row sum"><span>合計</span><span></span><b class="n">${yen(c.total)}</b></div></div>
-    <p class="note">宿は1人1泊${yen(d.lodge)}、ご飯は1日${yen(d.food)}の目安。預け荷物代は含みません。</p></div>
    <div class="blk"><h4>航空券の値動き</h4><svg id="trend" aria-label="航空券の値段の推移"></svg>
-    <p class="note">出どころ：${esc(s.last.s)}（${esc(s.last.d)}）・発着 ${esc(s.last.from)}</p></div>
+    <p class="note">出どころ：${esc(s.last.s)}（${esc(s.last.d)}）・${esc(ap(s.last.from))}発</p></div>
    <div class="blk"><h4>便・空港・入国</h4><dl class="info">
     <dt>便</dt><dd>${esc(d.flight)}</dd><dt>空港</dt><dd>${esc(d.airport)}</dd><dt>入国</dt><dd>${esc(d.entry)}</dd>
     <dt>2月の気候</dt><dd>${esc(d.climate)}</dd><dt>楽しみ方</dt><dd>${esc(d.vibe)}</dd></dl>
     <p class="note">入国条件は変わることがあります。出発前に外務省の海外安全ホームページで確認してください。</p></div>
    <div class="blk"><h4>観光スポット</h4><svg id="spotmap" role="img" aria-label="${esc(d.name)}の観光スポットの地図"></svg>
     <ol class="spots">${d.spots.map((p,i)=>`<li><span class="num">${i+1}</span><div><b>${esc(p.n)}</b><span>${esc(p.d)}</span> <a href="https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lon}" target="_blank" rel="noopener">地図で開く</a></div></li>`).join('')}</ol></div>`;
-  $('det').querySelectorAll('.nights button').forEach(b=>b.onclick=()=>{nightsOv[d.id]=+b.dataset.n;refresh()});
   trend(s.h);spotmap(d);
 }
 function trend(h){
@@ -359,7 +347,7 @@ $('vAsia').onclick=()=>setView('asia');$('vWorld').onclick=()=>setView('world');
 addEventListener('hashchange',()=>{const id=location.hash.slice(1);if(D.dest.some(x=>x.id===id)&&id!==sel){sel=id;refresh()}});
 let rt;const ro=new ResizeObserver(()=>{clearTimeout(rt);rt=setTimeout(()=>{if(land110){drawWorld();pins();const s=D.dest.find(x=>x.id===sel);if(s){trend(stats(s).h);spotmap(s)}}},150)});
 
-addEventListener('claude:export',e=>e.detail.setRows('#rank',rows().map(r=>({行き先:r.d.name,国:r.d.country,航空券:r.s.last.p,総額目安:r.c.total,泊数:r.c.n,記録日:r.s.last.d}))));
+addEventListener('claude:export',e=>e.detail.setRows('#rank',rows().map(r=>({行き先:r.d.name,国:r.d.country,航空券:r.s.last.p,発着:r.s.last.from,記録日:r.s.last.d}))));
 
 (async()=>{
   [D,land110]=await Promise.all([fetch('data.json').then(r=>r.json()),fetch('land-110m.json').then(r=>r.json())]);
